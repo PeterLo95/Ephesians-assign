@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="=UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ephesians 5:1–21 Assignment</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+      background-color: #f8fafc;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+    h1 {
+      text-align: center;
+      color: #0f766e;
+      margin-bottom: 24px;
+    }
+    .hidden { display: none; }
+    button {
+      background-color: #0d9488;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-size: 18px;
+      cursor: pointer;
+      border-radius: 8px;
+      margin-top: 12px;
+      width: 100%;
+      font-weight: 600;
+    }
+    button:hover { background-color: #0f766e; }
+    input {
+      padding: 12px;
+      font-size: 16px;
+      width: 100%;
+      box-sizing: border-box;
+      margin: 8px 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    .result, .all-assignments {
+      margin-top: 24px;
+      padding: 16px;
+      background: white;
+      border-left: 4px solid #0d9488;
+      border-radius: 6px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .all-assignments h3 {
+      margin-top: 0;
+      color: #0f766e;
+    }
+    .assignment-item {
+      margin: 10px 0;
+      padding-left: 8px;
+    }
+    .passcode-hint {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: -6px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Ephesians 5:1–21</h1>
+  
+  <div id="nameEntry">
+    <p>Enter your name to receive your reading portion:</p>
+    <input type="text" id="userName" placeholder="Your name" maxlength="30" autocomplete="name" />
+    <input type="password" id="passcode" placeholder="Leader passcode (optional)" />
+    <div class="passcode-hint">Only Peter should enter the passcode</div>
+    <button onclick="assignOrView()">Get My Assignment</button>
+  </div>
+
+  <div id="assignment" class="hidden">
+    <h2>Hello, <span id="assignedName"></span>!</h2>
+    <div class="result">
+      <strong>Your reading:</strong><br />
+      <span id="verseText"></span>
+    </div>
+    <p style="margin-top: 20px; font-size: 14px; color: #64748b;">
+      Your assignment is saved in this browser. It won’t change on refresh.
+    </p>
+  </div>
+
+  <div id="allView" class="hidden">
+    <h2>All Assignments</h2>
+    <div class="all-assignments">
+      <h3>Group Reading Distribution</h3>
+      <div id="allList"></div>
+      <p style="font-size:13px; margin-top:15px; color:#64748b;">
+        Leader view only • Unassigned portions shown at bottom
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // ✅ Updated for 7 people (3 verses each)
+    const verseSegments = [
+      "Ephesians 5:1–3",
+      "Ephesians 5:4–6",
+      "Ephesians 5:7–9",
+      "Ephesians 5:10–12",
+      "Ephesians 5:13–15",
+      "Ephesians 5:16–18",
+      "Ephesians 5:19–21"
+    ];
+
+    const LEADER_PASSCODE = "LongMan95";
+
+    function assignOrView() {
+      const name = document.getElementById('userName').value.trim();
+      const pass = document.getElementById('passcode').value.trim();
+
+      if (!name) {
+        alert("Please enter your name.");
+        return;
+      }
+
+      let assignments = JSON.parse(localStorage.getItem('ephesiansAssignments') || '{}');
+
+      if (pass === LEADER_PASSCODE) {
+        showAllAssignments(assignments);
+        return;
+      }
+
+      if (assignments[name]) {
+        showUserAssignment(name, assignments[name]);
+        return;
+      }
+
+      const usedVerses = Object.values(assignments);
+      const available = verseSegments.filter(v => !usedVerses.includes(v));
+
+      if (available.length === 0) {
+        alert("All reading portions have been assigned!");
+        return;
+      }
+
+      const assignedVerse = available[Math.floor(Math.random() * available.length)];
+      assignments[name] = assignedVerse;
+      localStorage.setItem('ephesiansAssignments', JSON.stringify(assignments));
+      showUserAssignment(name, assignedVerse);
+    }
+
+    function showUserAssignment(name, verse) {
+      document.getElementById('assignedName').textContent = name;
+      document.getElementById('verseText').textContent = verse;
+      document.getElementById('nameEntry').classList.add('hidden');
+      document.getElementById('assignment').classList.remove('hidden');
+    }
+
+    function showAllAssignments(assignments) {
+      const listEl = document.getElementById('allList');
+      listEl.innerHTML = '';
+
+      if (Object.keys(assignments).length === 0) {
+        listEl.innerHTML = '<p>No assignments have been made yet.</p>';
+      } else {
+        Object.entries(assignments).forEach(([name, verse]) => {
+          const div = document.createElement('div');
+          div.className = 'assignment-item';
+          div.innerHTML = `<strong>${name}:</strong> ${verse}`;
+          listEl.appendChild(div);
+        });
+
+        const usedVerses = Object.values(assignments);
+        const unassigned = verseSegments.filter(v => !usedVerses.includes(v));
+        if (unassigned.length > 0) {
+          const unassignedDiv = document.createElement('div');
+          unassignedDiv.className = 'assignment-item';
+          unassignedDiv.innerHTML = `<em>Unassigned (${unassigned.length}):</em> ${unassigned.join(', ')}`;
+          listEl.appendChild(unassignedDiv);
+        }
+      }
+
+      document.getElementById('nameEntry').classList.add('hidden');
+      document.getElementById('allView').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
